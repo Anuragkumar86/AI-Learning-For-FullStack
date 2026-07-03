@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String         @id // Changed to String to accept Better Auth IDs
+  email         String         @unique
+  name          String?
+  createdAt     DateTime       @default(now()) // Added defaults to simplify creations
+  updatedAt     DateTime       @updatedAt      // Fixed typo: updateAt -> updatedAt
+  emailVerified Boolean        @default(false)
+  conversation  Conversation[]
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user") // Recommended mapping by Better Auth
+}
+
+model Account {
+  id                    String    @id // Changed to String
+  accountId             String
+  providerId            String
+  userId                String    // Changed to String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?   // Better Auth safely stores the hashed password right here
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Session {
+  id        String   @id // Changed to String
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String   // Changed to String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}
+
+// --- Your Custom Application Models (Updated to use String IDs for User relations) ---
+
+model Conversation {
+  id        String   @id @default(cuid())
+  title     String
+  userId    String    // Changed to String to match the new User.id type
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt // Fixed typo: updateAt -> updatedAt
+  messages  Message[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  role           String
+  content        String
+  conversationId String
+  parts           Json?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt 
+
+  @@index([conversationId])
+}

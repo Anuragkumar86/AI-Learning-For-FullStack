@@ -1,0 +1,28 @@
+{
+  "name": "pgvector-chunking-lab",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "fixed": "tsx src/fixed.ts",
+    "paragraph": "tsx src/paragraph.ts",
+    "semantic": "tsx src/semantic.ts",
+    "view": "tsx src/view.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^2.10.0",
+    "dotenv": "^17.4.2",
+    "pg": "^8.22.0",
+    "pgvector": "^0.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "@types/pg": "^8.20.0",
+    "tsx": "^4.22.5",
+    "typescript": "^6.0.3"
+  }
+}
