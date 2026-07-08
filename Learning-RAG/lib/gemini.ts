@@ -28,3 +28,13 @@ export async function generateAnswer(prompt: string): Promise<string> {
 
   return response.text ?? "";
 }
+
+export async function streamAnswer(prompt: string) {
+
+    const response = await ai.models.generateContentStream({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+    });
+
+    return response;
+}

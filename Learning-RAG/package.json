@@ -5,9 +5,10 @@
   "main": "index.js",
   "scripts": {
     "index": "npx tsx src/index-demo.ts",
-    "demo": "npx tsx src/ask-demo.ts"
-    
-
+    "demo": "npx tsx src/ask-demo.ts",
+     "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
   },
   "keywords": [],
   "author": "",
@@ -18,12 +19,19 @@
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "cheerio": "^1.2.0",
+    "cors": "^2.8.6",
     "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "multer": "^2.2.0",
     "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
     "@types/cheerio": "^0.22.35",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.2.0",
     "@types/node": "^26.1.0",
+    "nodemon": "^3.1.14",
     "prisma": "^7.8.0",
     "tsx": "^4.23.0",
     "typescript": "^6.0.3"

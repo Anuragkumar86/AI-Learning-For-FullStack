@@ -1,51 +1,76 @@
 import { prisma } from "../lib/prisma";
-import { embedText, generateAnswer } from "../lib/gemini";
+import { embedText, generateAnswer, streamAnswer } from "../lib/gemini";
 import { toPgVectorLiteral } from "../lib/vector";
+import { buildContext } from "./buildContext";
+import { buildPrompt } from "./buildPrompt";
+import { buildCitation } from "./buildCitation";
 
-type SearchResult = {
+type RetrievedChunk = {
   content: string;
-  distance: number;
   documentId: number;
   chunkIndex: number;
+  distance: number;
+  filename?: string;
 };
 
-export async function searchAndAnswer(question: string) {
+type Message = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export async function searchRag(question: string, documentId?: number, conversationHistory?: Message[]) {
   const questionEmbedding = await embedText(question);
-  const embeddingLiteral = toPgVectorLiteral(questionEmbedding);
+  const questionVector = toPgVectorLiteral(questionEmbedding);
 
-  const chunks = await prisma.$queryRaw<SearchResult[]>`
-    SELECT
-      c.content,
-      c."documentId",
-      c."chunkIndex",
-      (c.embedding <=> ${embeddingLiteral}::vector) AS distance
-    FROM "Chunk" c
-    ORDER BY c.embedding <=> ${embeddingLiteral}::vector
-    LIMIT 2
-  `;
+  const chunks = documentId
+    ? await prisma.$queryRaw<RetrievedChunk[]>`
+        SELECT
+          c.content,
+          c."documentId",
+          c."chunkIndex",
+          (c.embedding <=> ${questionVector}::vector) AS distance,
+          d.filename
+        FROM "Chunk" c
+        JOIN "Document" d ON d.id = c."documentId"
+        WHERE c."documentId" = ${documentId}
+        ORDER BY c.embedding <=> ${questionVector}::vector
+        LIMIT 5;
+      `
+    : await prisma.$queryRaw<RetrievedChunk[]>`
+        SELECT
+          c.content,
+          c."documentId",
+          c."chunkIndex",
+          (c.embedding <=> ${questionVector}::vector) AS distance,
+          d.filename
+        FROM "Chunk" c
+        JOIN "Document" d ON d.id = c."documentId"
+        ORDER BY c.embedding <=> ${questionVector}::vector
+        LIMIT 5;
+      `;
 
-  const context = chunks
-    .map(
-      (chunk, index) =>
-        `Chunk ${index + 1} (distance: ${chunk.distance.toFixed(4)}):\n${chunk.content}`
-    )
-    .join("\n\n");
+  if (!chunks.length) {
+    return {
+      answer: "I don't know.",
+      chunks: [],
+      context: "",
+    };
+  }
 
-  const prompt = `
-You are a helpful assistant. Answer the question only from the context below.
-If the context does not contain the answer, say you do not know.
+  const context = buildContext(chunks, { maxChunks: 5 });
 
-Context:
-${context}
+  const prompt = buildPrompt({
+    context,
+    question,
+    conversationHistory
+  });
 
-Question:
-${question}
-`.trim();
-
-  const answer = await generateAnswer(prompt);
+  const stream = await streamAnswer(prompt);
+  const citations = buildCitation(chunks);
 
   return {
-    answer,
-    chunks,
-  };
+    stream,
+    citations,
+    context
+  }
 }
