@@ -1,0 +1,17 @@
+# File: docker-compose.yml
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: research-agent-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: research_agent
+    ports:
+      - "5432:5432"
+    volumes:
+      - research_agent_pgdata:/var/lib/postgresql/data
+
+volumes:
+  research_agent_pgdata:

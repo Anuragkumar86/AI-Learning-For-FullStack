@@ -1,0 +1,101 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+enum ResearchSessionStatus {
+  ACTIVE
+  COMPLETED
+  FAILED
+}
+
+enum ResearchMessageRole {
+  USER
+  ASSISTANT
+  TOOL
+  SYSTEM
+}
+
+model ResearchSession {
+  id           String                 @id @default(cuid())
+  topic        String
+  title        String?
+  userPrompt   String
+  status       ResearchSessionStatus  @default(ACTIVE)
+  finalAnswer  String?
+  totalTokens  Int?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  messages     ResearchMessage[]
+  sources      ResearchSource[]
+  checkpoints  ResearchCheckpoint[]
+  notes        ResearchNote[]
+
+  @@index([topic])
+  @@index([createdAt])
+}
+
+model ResearchMessage {
+  id         String              @id @default(cuid())
+  sessionId  String
+  role       ResearchMessageRole
+  content    Json
+  stepNumber Int?
+  toolName   String?
+  createdAt  DateTime            @default(now())
+
+  session    ResearchSession     @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, createdAt])
+  @@index([sessionId, stepNumber])
+}
+
+model ResearchSource {
+  id        String           @id @default(cuid())
+  sessionId String
+  title     String
+  url       String
+  snippet   String?
+  order     Int
+  createdAt DateTime         @default(now())
+
+  session   ResearchSession  @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, order])
+  @@unique([sessionId, url])
+}
+
+model ResearchCheckpoint {
+  id         String           @id @default(cuid())
+  sessionId  String
+  stepNumber Int
+  messages   Json
+  createdAt  DateTime         @default(now())
+
+  session    ResearchSession  @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, stepNumber])
+}
+
+model ResearchNote {
+  id        String           @id @default(cuid())
+  sessionId String
+  topic     String
+  findings  Json
+  createdAt DateTime         @default(now())
+
+  session   ResearchSession  @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, createdAt])
+}
