@@ -7,9 +7,10 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "nodenext",
+    "module": "esnext",
     "target": "esnext",
     "types": [],
+     "moduleResolution": "bundler", /* Allows omitting .js extensions */
     // For nodejs:
     // "lib": ["esnext"],
     // "types": ["node"],
